@@ -58,7 +58,7 @@
         const angle=rnd(-Math.PI,Math.PI);
         const cloud={cx,cy,x:cx,y:cy,vx:0,vy:0,ox:cx,oy:cy,z,type,spreadX,spreadY,angle,
           phase:rnd(0,7),rate:rnd(.000025,.00009),particles:[],alpha:rnd(.38,.78),
-          wobble:rnd(8,24),seed:rnd(0,1e3)};
+          wobble:rnd(8,24),seed:rnd(0,1e3),fluid:0,flow:rnd(.5,1.3),twist:rnd(-1,1)};
         for(let i=0;i<n;i++){
           // Radial power-law profile: bright, crowded core fading into a light halo.
           // No ellipsoidal nebula lobes; each cloud is visibly a separate globular cluster.
@@ -71,7 +71,7 @@
           let size=roll<.76?rnd(.7,1.2):roll<.97?rnd(1.25,1.95):rnd(2,2.55);
           const alpha=(roll<.78?rnd(.13,.34):rnd(.35,.65))*cloud.alpha*(.50+.50*density);
           cloud.particles.push({x:gx*spreadX,y:gy*spreadY,angle:rnd(0,6.28),orbit:rnd(.4,2.5),
-            size:size*z,alpha,phase:rnd(0,6.28),tone:rnd(0,1)});
+            size:size*z,alpha,phase:rnd(0,6.28),tone:rnd(0,1),free:rnd(.25,1),lag:rnd(.65,1.25)});
         }
         clouds.push(cloud);
       }
@@ -124,19 +124,34 @@
         const speed=Math.hypot(c.vx,c.vy),maxSpeed=.48*c.z;
         if(speed>maxSpeed){c.vx*=maxSpeed/speed;c.vy*=maxSpeed/speed;}
         c.x+=c.vx*dt*m;c.y+=c.vy*dt*m;
+        // Coherent flow: clusters breathe, deform and slowly re-form.
+        // Curious clouds condense around their core; cautious ones spread outward.
+        // The smoothing preserves a fluid response without explosive scattering.
+        const targetFluid=polarity===0 ? 0 : influence*polarity*(.38+.62*pointer.energy);
+        c.fluid+=(targetFluid-c.fluid)*Math.min(1,.018*dt);
+        const breathing=Math.sin(now*.00023*c.flow+c.phase)*.055*m;
+        const dilation=1+breathing-c.fluid*.28;
+        const shear=Math.sin(now*.00016+c.seed)*.12*m+c.fluid*c.twist*.18;
         const cos=Math.cos(c.angle),sin=Math.sin(c.angle);
         for(const p of c.particles){
-          const wobble=Math.sin(now*.00011*p.orbit+p.phase+c.seed)*(.7+c.z)*m;
-          const localX=p.x+wobble*2.4, localY=p.y+Math.cos(now*.00009*p.orbit+p.angle)*1.8*m;
+          // Per-dot differential flow makes the cluster nonrigid.
+          // Peripheral points stretch more; the dense core remains cohesive.
+          const radial=Math.hypot(p.x/Math.max(1,c.spreadX),p.y/Math.max(1,c.spreadY));
+          const ripple=Math.sin(now*.00034*p.orbit+p.phase+c.seed+radial*2.2);
+          const deformation=(dilation + ripple*.065*p.free*m);
+          const localX=p.x*deformation+(p.y*shear*p.lag)
+            +Math.sin(now*.00019*p.orbit+p.phase)*c.spreadX*.065*p.free*m;
+          const localY=p.y*(deformation-shear*.16)
+            +Math.cos(now*.00017*p.orbit+p.angle)*c.spreadY*.065*p.free*m;
           const x=c.x+localX*cos-localY*sin,y=c.y+localX*sin+localY*cos;
           if(x<-5||x>W+5||y<-5||y>H+5)continue;
           const tone=palette[Math.floor(p.tone*palette.length)];
           const alpha=clamp(p.alpha*(.96+.04*Math.sin(now*.00023+p.phase)),0,.9);
           ctx.fillStyle=`rgba(${tone},${alpha.toFixed(3)})`;
-          ctx.beginPath();ctx.arc(x,y,Math.max(.22,p.size),0,Math.PI*2);ctx.fill();
+          ctx.beginPath();ctx.arc(x,y,Math.max(.11,p.size*.5),0,Math.PI*2);ctx.fill();
         }
       }
-      for(const p of dust){ctx.fillStyle=`rgba(204,218,237,${p.alpha})`;ctx.fillRect(p.x,p.y,p.size,p.size);}
+      for(const p of dust){ctx.fillStyle=`rgba(204,218,237,${p.alpha})`;ctx.fillRect(p.x,p.y,p.size*.5,p.size*.5);}
     }
     resize();requestAnimationFrame(draw);
   })();
