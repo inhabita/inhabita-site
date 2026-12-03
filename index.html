@@ -35,38 +35,50 @@
     const gauss=()=>Math.sqrt(-2*Math.log(Math.max(1e-8,Math.random())))*Math.cos(Math.random()*Math.PI*2);
     let W=0,H=0,dpr=1,clouds=[],dust=[],last=0,frame=0;
     const motionScale=()=>reduced.matches?0:1;
-    const distribution=[.52,.33,.15];
     function construct(){
-      const mobile=W<670, total=mobile?2100:4600, count=mobile?12:19;
+      const mobile=W<670;
+      // Compact globular systems, with pockets of near-empty space between them.
+      const count=mobile?16:28;
       clouds=[];dust=[];
-      // Coherent clouds with multi-lobed, asymmetrical, stippled point distributions.
+      const short=Math.min(W,H);
+      const centers=[];
       for(let c=0;c<count;c++){
-        const z=rnd(.4,1.5), cx=rnd(-.05,1.05)*W, cy=rnd(-.08,1.08)*H;
-        const spreadX=rnd(.065,.17)*W*z, spreadY=rnd(.04,.14)*H*z;
+        // Distribute cluster centers irregularly without creating a uniform grid.
+        let cx,cy,attempt=0;
+        do{
+          cx=rnd(-.035,1.035)*W;
+          cy=rnd(-.05,1.05)*H;
+          attempt++;
+        }while(attempt<30 && centers.some(p=>Math.hypot(cx-p.x,cy-p.y)<short*.12));
+        centers.push({x:cx,y:cy});
+        const z=rnd(.7,1.22), radius=rnd(.027,.075)*short;
+        const spreadX=radius*rnd(.82,1.24),spreadY=radius*rnd(.78,1.2);
         const type=c%5===0?'avoid':c%5===1||c%5===3?'curious':'indifferent';
-        const n=Math.floor(total*(rnd(.6,1.35)/count));
+        const n=Math.floor(rnd(mobile?105:165,mobile?225:330));
         const angle=rnd(-Math.PI,Math.PI);
         const cloud={cx,cy,x:cx,y:cy,vx:0,vy:0,ox:cx,oy:cy,z,type,spreadX,spreadY,angle,
-          phase:rnd(0,7),rate:rnd(.000025,.00009),particles:[],alpha:rnd(.42,.92),
+          phase:rnd(0,7),rate:rnd(.000025,.00009),particles:[],alpha:rnd(.76,1),
           wobble:rnd(8,24),seed:rnd(0,1e3)};
         for(let i=0;i<n;i++){
-          const lobe=Math.random();
-          const lobex=lobe<.48?-.43:lobe<.84?.22:.72;
-          const lobey=lobe<.48?-.1:lobe<.84?.36:-.25;
-          const gx=gauss()*.36+lobex, gy=gauss()*.39+lobey;
-          const density=Math.exp(-.72*(gx*gx+gy*gy));
-          let size=rnd(.32,.75);
-          const scaleRoll=Math.random();
-          if(scaleRoll>.84)size=rnd(.9,1.55);
-          if(scaleRoll>.981)size=rnd(1.65,2.3);
-          const bright=Math.random();
-          const alpha=(bright<.68?rnd(.045,.17):bright<.94?rnd(.18,.42):rnd(.48,.84))*cloud.alpha;
+          // Radial power-law profile: bright, crowded core fading into a light halo.
+          // No ellipsoidal nebula lobes; each cloud is visibly a separate globular cluster.
+          const core=Math.random()<.72;
+          const rad=core?Math.pow(Math.random(),1.8)*.9:.65+Math.pow(Math.random(),1.7)*1.05;
+          const theta=rnd(0,Math.PI*2);
+          const gx=Math.cos(theta)*rad,gy=Math.sin(theta)*rad;
+          const density=Math.exp(-1.7*rad*rad);
+          const roll=Math.random();
+          let size=roll<.72?rnd(.95,1.65):roll<.96?rnd(1.65,2.5):rnd(2.55,3.5);
+          const alpha=(roll<.7?rnd(.23,.52):rnd(.53,.9))*cloud.alpha*(.65+.35*density);
           cloud.particles.push({x:gx*spreadX,y:gy*spreadY,angle:rnd(0,6.28),orbit:rnd(.4,2.5),
-            size:size*z*.95,alpha:alpha*(.53+.47*density),phase:rnd(0,6.28),tone:rnd(0,1)});
+            size:size*z,alpha,phase:rnd(0,6.28),tone:rnd(0,1)});
         }
         clouds.push(cloud);
       }
-      for(let i=0;i<(mobile?130:330);i++)dust.push({x:rnd(0,W),y:rnd(0,H),size:rnd(.25,.8),alpha:rnd(.026,.14)});
+      // A wider, sparse deep-field population gives the clusters a sense of scale.
+      for(let i=0;i<(mobile?360:850);i++)dust.push({
+        x:rnd(0,W),y:rnd(0,H),size:rnd(.6,1.65),alpha:rnd(.12,.42)
+      });
     }
     function resize(){
       const prevW=W,prevH=H;
