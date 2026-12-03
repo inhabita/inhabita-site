@@ -147,7 +147,7 @@
           if(p.y<0)p.y+=H;else if(p.y>=H)p.y-=H;
         }
         ctx.fillStyle=`rgba(204,218,237,${p.alpha})`;
-        ctx.fillRect(p.x,p.y,p.size*1.5,p.size*1.5);
+        ctx.fillRect(p.x,p.y,p.size*2.25,p.size*2.25);
       }
     }
     resize();requestAnimationFrame(draw);
