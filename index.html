@@ -74,9 +74,9 @@
       // 20% more background points, each with its own slow, cursor-independent wander.
       for(let i=0;i<(mobile?156:396);i++){
         const heading=rnd(0,Math.PI*2);
-        dust.push({x:rnd(0,W),y:rnd(0,H),size:rnd(.25,.8),alpha:rnd(.026,.14),
+        dust.push({x:rnd(0,W),y:rnd(0,H),size:rnd(.42,.95),alpha:rnd(.13,.34),
           heading,turn:rnd(.00011,.00039),phase:rnd(0,Math.PI*2),
-          speed:rnd(.20,.62),wiggle:rnd(.00004,.00013)});
+          speed:rnd(.6,1.35),wiggle:rnd(.00004,.00013)});
       }
     }
     function resize(){
