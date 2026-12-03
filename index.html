@@ -38,7 +38,7 @@
     function construct(){
       const mobile=W<670;
       // Compact globular systems, with pockets of near-empty space between them.
-      const count=mobile?16:28;
+      const count=mobile?8:13;
       clouds=[];dust=[];
       const short=Math.min(W,H);
       const centers=[];
@@ -51,33 +51,33 @@
           attempt++;
         }while(attempt<30 && centers.some(p=>Math.hypot(cx-p.x,cy-p.y)<short*.12));
         centers.push({x:cx,y:cy});
-        const z=rnd(.7,1.22), radius=rnd(.027,.075)*short;
+        const z=rnd(.6,1.15), radius=rnd(.018,.066)*short;
         const spreadX=radius*rnd(.82,1.24),spreadY=radius*rnd(.78,1.2);
         const type=c%5===0?'avoid':c%5===1||c%5===3?'curious':'indifferent';
-        const n=Math.floor(rnd(mobile?105:165,mobile?225:330));
+        const n=Math.floor(rnd(mobile?55:95,mobile?150:250));
         const angle=rnd(-Math.PI,Math.PI);
         const cloud={cx,cy,x:cx,y:cy,vx:0,vy:0,ox:cx,oy:cy,z,type,spreadX,spreadY,angle,
-          phase:rnd(0,7),rate:rnd(.000025,.00009),particles:[],alpha:rnd(.76,1),
+          phase:rnd(0,7),rate:rnd(.000025,.00009),particles:[],alpha:rnd(.38,.78),
           wobble:rnd(8,24),seed:rnd(0,1e3)};
         for(let i=0;i<n;i++){
           // Radial power-law profile: bright, crowded core fading into a light halo.
           // No ellipsoidal nebula lobes; each cloud is visibly a separate globular cluster.
-          const core=Math.random()<.72;
-          const rad=core?Math.pow(Math.random(),1.8)*.9:.65+Math.pow(Math.random(),1.7)*1.05;
+          const core=Math.random()<.54;
+          const rad=core?Math.pow(Math.random(),1.15)*.95:.55+Math.pow(Math.random(),1.4)*1.65;
           const theta=rnd(0,Math.PI*2);
           const gx=Math.cos(theta)*rad,gy=Math.sin(theta)*rad;
           const density=Math.exp(-1.7*rad*rad);
           const roll=Math.random();
-          let size=roll<.72?rnd(.95,1.65):roll<.96?rnd(1.65,2.5):rnd(2.55,3.5);
-          const alpha=(roll<.7?rnd(.23,.52):rnd(.53,.9))*cloud.alpha*(.65+.35*density);
+          let size=roll<.76?rnd(.7,1.2):roll<.97?rnd(1.25,1.95):rnd(2,2.55);
+          const alpha=(roll<.78?rnd(.13,.34):rnd(.35,.65))*cloud.alpha*(.50+.50*density);
           cloud.particles.push({x:gx*spreadX,y:gy*spreadY,angle:rnd(0,6.28),orbit:rnd(.4,2.5),
             size:size*z,alpha,phase:rnd(0,6.28),tone:rnd(0,1)});
         }
         clouds.push(cloud);
       }
       // A wider, sparse deep-field population gives the clusters a sense of scale.
-      for(let i=0;i<(mobile?360:850);i++)dust.push({
-        x:rnd(0,W),y:rnd(0,H),size:rnd(.6,1.65),alpha:rnd(.12,.42)
+      for(let i=0;i<(mobile?260:600);i++)dust.push({
+        x:rnd(0,W),y:rnd(0,H),size:rnd(.4,1.15),alpha:rnd(.08,.28)
       });
     }
     function resize(){
