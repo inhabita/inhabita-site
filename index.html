@@ -71,7 +71,13 @@
         }
         clouds.push(cloud);
       }
-      for(let i=0;i<(mobile?130:330);i++)dust.push({x:rnd(0,W),y:rnd(0,H),size:rnd(.25,.8),alpha:rnd(.026,.14)});
+      // 20% more background points, each with its own slow, cursor-independent wander.
+      for(let i=0;i<(mobile?156:396);i++){
+        const heading=rnd(0,Math.PI*2);
+        dust.push({x:rnd(0,W),y:rnd(0,H),size:rnd(.25,.8),alpha:rnd(.026,.14),
+          heading,turn:rnd(.00011,.00039),phase:rnd(0,Math.PI*2),
+          speed:rnd(.045,.17),wiggle:rnd(.00004,.00013)});
+      }
     }
     function resize(){
       const prevW=W,prevH=H;
@@ -80,7 +86,7 @@
       canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
       ctx.setTransform(dpr,0,0,dpr,0,0);
       if(!prevW||Math.abs(prevW-W)/prevW>.12||Math.abs(prevH-H)/prevH>.12)construct();
-      else{for(const c of clouds){c.x*=W/prevW;c.y*=H/prevH;c.ox*=W/prevW;c.oy*=H/prevH;c.spreadX*=W/prevW;c.spreadY*=H/prevH;}}
+      else{for(const c of clouds){c.x*=W/prevW;c.y*=H/prevH;c.ox*=W/prevW;c.oy*=H/prevH;c.spreadX*=W/prevW;c.spreadY*=H/prevH;}for(const p of dust){p.x*=W/prevW;p.y*=H/prevH;}}
     }
     function input(e){
       pointer.x=e.clientX;pointer.y=e.clientY;pointer.active=true;
@@ -129,7 +135,20 @@
           ctx.beginPath();ctx.arc(x,y,Math.max(.33,p.size*1.5),0,Math.PI*2);ctx.fill();
         }
       }
-      for(const p of dust){ctx.fillStyle=`rgba(204,218,237,${p.alpha})`;ctx.fillRect(p.x,p.y,p.size*1.5,p.size*1.5);}
+      for(const p of dust){
+        // Each background dot follows a slowly meandering trajectory;
+        // the cursor never enters this calculation.
+        if(m){
+          const direction=p.heading+Math.sin(now*p.turn+p.phase)*1.2
+            +Math.sin(now*p.wiggle+p.phase*2.3)*.7;
+          p.x+=Math.cos(direction)*p.speed*dt;
+          p.y+=Math.sin(direction)*p.speed*dt;
+          if(p.x<0)p.x+=W;else if(p.x>=W)p.x-=W;
+          if(p.y<0)p.y+=H;else if(p.y>=H)p.y-=H;
+        }
+        ctx.fillStyle=`rgba(204,218,237,${p.alpha})`;
+        ctx.fillRect(p.x,p.y,p.size*1.5,p.size*1.5);
+      }
     }
     resize();requestAnimationFrame(draw);
   })();
